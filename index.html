@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مولّد أسئلة الامتحانات</title>
+    <style>
+        :root {
+            --primary-color: #007bff;
+            --secondary-color: #f8f9fa;
+            --dark-color: #343a40;
+            --light-color: #ffffff;
+            --success-color: #28a745;
+            --danger-color: #dc3545;
+            --border-radius: 8px;
+            --box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: #e9ecef;
+            color: var(--dark-color);
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 20px auto;
+            padding: 20px;
+            background-color: var(--light-color);
+            border-radius: var(--border-radius);
+            box-shadow: var(--box-shadow);
+        }
+
+        header {
+            text-align: center;
+            border-bottom: 1px solid #dee2e6;
+            padding-bottom: 20px;
+            margin-bottom: 30px;
+        }
+
+        header h1 {
+            color: var(--primary-color);
+            margin: 0;
+        }
+
+        header p {
+            margin: 5px 0 0;
+            color: #6c757d;
+        }
+
+        .config-section, .upload-section, .results-section {
+            margin-bottom: 30px;
+            padding: 20px;
+            border: 1px solid #dee2e6;
+            border-radius: var(--border-radius);
+            background-color: var(--secondary-color);
+        }
+
+        h2 {
+            margin-top: 0;
+            color: var(--dark-color);
+            border-bottom: 2px solid var(--primary-color);
+            padding-bottom: 10px;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+
+        input[type="text"], input[type="file"] {
+            width: 100%;
+            padding: 10px;
+            border-radius: var(--border-radius);
+            border: 1px solid #ced4da;
+            box-sizing: border-box;
+        }
+
+        button {
+            background-color: var(--primary-color);
+            color: var(--light-color);
+            border: none;
+            padding: 12px 20px;
+            border-radius: var(--border-radius);
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+            transition: background-color 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        button:hover {
+            background-color: #0056b3;
+        }
+
+        button:disabled {
+            background-color: #6c757d;
+            cursor: not-allowed;
+        }
+
+        button .spinner {
+            display: none;
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top-color: var(--light-color);
+            width: 18px;
+            height: 18px;
+            animation: spin 1s ease-in-out infinite;
+            margin-left: 10px;
+        }
+
+        button.loading .spinner {
+            display: block;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .api-key-status {
+            margin-top: 10px;
+            font-size: 14px;
+        }
+
+        #results-container {
+            margin-top: 20px;
+        }
+
+        .question-card {
+            background: var(--light-color);
+            border: 1px solid #e0e0e0;
+            border-radius: var(--border-radius);
+            padding: 15px;
+            margin-bottom: 15px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+
+        .question-card h3 {
+            margin-top: 0;
+            font-size: 18px;
+        }
+
+        .question-type-title {
+            font-size: 22px;
+            color: var(--primary-color);
+            margin-top: 30px;
+            margin-bottom: 15px;
+        }
+
+        .answer {
+            background-color: #e9f7ef;
+            border-left: 4px solid var(--success-color);
+            padding: 10px;
+            margin-top: 10px;
+            font-weight: bold;
+            display: none; /* Initially hidden */
+        }
+
+        .options-list {
+            list-style-type: none;
+            padding: 0;
+        }
+
+        .options-list li {
+            margin-bottom: 8px;
+        }
+
+        .matching-pair {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            padding: 10px;
+            background: #f1f1f1;
+            border-radius: 4px;
+        }
+
+        .matching-pair .premise {
+            flex-basis: 48%;
+            text-align: start;
+        }
+
+        .matching-pair .response {
+            flex-basis: 48%;
+            text-align: start;
+            font-weight: bold;
+        }
+
+        footer {
+            text-align: center;
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 1px solid #dee2e6;
+            color: #6c757d;
+            font-size: 14px;
+        }
+
+        .alert {
+            padding: 15px;
+            margin-bottom: 20px;
+            border: 1px solid transparent;
+            border-radius: var(--border-radius);
+        }
+
+        .alert-danger {
+            color: #721c24;
+            background-color: #f8d7da;
+            border-color: #f5c6cb;
+        }
+
+        .alert-success {
+            color: #155724;
+            background-color: #d4edda;
+            border-color: #c3e6cb;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <header>
+            <h1>📝 مولّد أسئلة الامتحانات</h1>
+            <p>ارفع ملفاتك ودع الذكاء الاصطناعي يساعدك في التحضير للامتحانات</p>
+        </header>
+
+        <div id="alert-container"></div>
+
+        <section class="config-section">
+            <h2>1. إعدادات Gemini API</h2>
+            <div class="form-group">
+                <label for="api-key-input">مفتاح API الخاص بك</label>
+                <input type="text" id="api-key-input" placeholder="أدخل مفتاح Gemini API هنا">
+            </div>
+            <button id="save-api-key-btn">حفظ المفتاح</button>
+            <div id="api-key-status" class="api-key-status"></div>
+        </section>
+
+        <section class="upload-section">
+            <h2>2. رفع الملف وإنشاء الأسئلة</h2>
+            <div class="form-group">
+                <label for="file-upload">اختر ملفًا (يفضل .txt)</label>
+                <input type="file" id="file-upload" accept=".txt,.md">
+            </div>
+            <button id="generate-btn" disabled>
+                <span class="btn-text">أنشئ الأسئلة</span>
+                <div class="spinner"></div>
+            </button>
+        </section>
+
+        <section class="results-section" id="results" style="display: none;">
+            <h2>3. الأسئلة المُنشأة</h2>
+            <div id="results-container"></div>
+        </section>
+
+        <footer>
+            <p>تم التطوير بواسطة Jules - مساعدك البرمجي</p>
+        </footer>
+    </div>
+
+    <script type="module">
+        import { GoogleGenerativeAI, HarmCategory, HarmBlockThreshold } from "https://esm.run/@google/generative-ai";
+
+        const apiKeyInput = document.getElementById('api-key-input');
+        const saveApiKeyBtn = document.getElementById('save-api-key-btn');
+        const apiKeyStatus = document.getElementById('api-key-status');
+        const fileUpload = document.getElementById('file-upload');
+        const generateBtn = document.getElementById('generate-btn');
+        const resultsContainer = document.getElementById('results-container');
+        const resultsSection = document.getElementById('results');
+        const alertContainer = document.getElementById('alert-container');
+
+        let genAI;
+
+        function checkApiKey() {
+            const apiKey = localStorage.getItem('geminiApiKey');
+            if (apiKey) {
+                apiKeyInput.value = apiKey;
+                genAI = new GoogleGenerativeAI(apiKey);
+                apiKeyStatus.textContent = 'تم العثور على مفتاح API المحفوظ.';
+                apiKeyStatus.style.color = 'var(--success-color)';
+                generateBtn.disabled = false;
+            } else {
+                apiKeyStatus.textContent = 'الرجاء إدخال مفتاح API للبدء.';
+                apiKeyStatus.style.color = 'var(--danger-color)';
+                generateBtn.disabled = true;
+            }
+        }
+
+        function saveApiKey() {
+            const apiKey = apiKeyInput.value.trim();
+            if (apiKey) {
+                localStorage.setItem('geminiApiKey', apiKey);
+                genAI = new GoogleGenerativeAI(apiKey);
+                showAlert('تم حفظ مفتاح API بنجاح!', 'success');
+                checkApiKey();
+            } else {
+                showAlert('الرجاء إدخال مفتاح API صالح.', 'danger');
+            }
+        }
+
+        function showAlert(message, type = 'danger') {
+            alertContainer.innerHTML = `<div class="alert alert-${type}">${message}</div>`;
+            setTimeout(() => {
+                alertContainer.innerHTML = '';
+            }, 5000);
+        }
+
+        async function generateQuestions() {
+            if (!fileUpload.files[0]) {
+                showAlert('الرجاء اختيار ملف أولاً.');
+                return;
+            }
+
+            const file = fileUpload.files[0];
+            const fileContent = await file.text();
+
+            if (!fileContent.trim()) {
+                showAlert('الملف فارغ أو لا يحتوي على نص.');
+                return;
+            }
+
+            toggleLoading(true);
+            resultsSection.style.display = 'none';
+            resultsContainer.innerHTML = '';
+
+            try {
+                const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
+
+                const prompt = `
+                أنت مساعد متخصص في إنشاء مواد تعليمية. بناءً على النص التالي، قم بإنشاء مجموعة من أسئلة المراجعة للامتحانات باللغة العربية.
+
+                النص:
+                ---
+                ${fileContent}
+                ---
+
+                الرجاء إنشاء الأنواع التالية من الأسئلة:
+                1.  5 أسئلة "صح وخطأ".
+                2.  5 أسئلة "اختيار من متعدد" مع أربعة خيارات لكل سؤال، ويجب أن يكون أحدها هو الإجابة الصحيحة.
+                3.  3 أسئلة "مطابقة" حيث يتم ربط مصطلح بتعريفه أو مفهوم بآخر.
+
+                يجب أن تكون الإجابة بتنسيق JSON صالح فقط، بدون أي نص إضافي قبله أو بعده. استخدم الهيكل التالي بالضبط:
+
+                {
+                  "trueFalse": [
+                    {
+                      "question": "نص السؤال هنا...",
+                      "answer": true
+                    }
+                  ],
+                  "multipleChoice": [
+                    {
+                      "question": "نص السؤال هنا...",
+                      "options": ["خيار 1", "خيار 2", "خيار 3", "خيار 4"],
+                      "answer": "الإجابة الصحيحة"
+                    }
+                  ],
+                  "matching": [
+                    {
+                      "premise": "المصطلح أو المفهوم الأول",
+                      "response": "التعريف أو المفهوم المطابق"
+                    }
+                  ]
+                }
+                `;
+
+                const generationConfig = {
+                    responseMimeType: "application/json",
+                };
+
+                const result = await model.generateContent(prompt, generationConfig);
+                const response = result.response;
+                const data = JSON.parse(response.text());
+
+                displayQuestions(data);
+
+            } catch (error) {
+                console.error('Error generating questions:', error);
+                showAlert('حدث خطأ أثناء إنشاء الأسئلة. تأكد من صحة مفتاح API الخاص بك وأن لديك اتصال بالإنترنت. التفاصيل: ' + error.message, 'danger');
+            } finally {
+                toggleLoading(false);
+            }
+        }
+
+        function displayQuestions(data) {
+            resultsSection.style.display = 'block';
+            resultsContainer.innerHTML = ''; // Clear previous results
+
+            // Display True/False questions
+            if (data.trueFalse && data.trueFalse.length > 0) {
+                const tfHtml = document.createElement('div');
+                tfHtml.innerHTML = `<h3 class="question-type-title">أسئلة صح وخطأ</h3>`;
+                data.trueFalse.forEach((q, index) => {
+                    tfHtml.appendChild(createQuestionCard(q, index, 'tf'));
+                });
+                resultsContainer.appendChild(tfHtml);
+            }
+
+            // Display Multiple Choice questions
+            if (data.multipleChoice && data.multipleChoice.length > 0) {
+                const mcHtml = document.createElement('div');
+                mcHtml.innerHTML = `<h3 class="question-type-title">أسئلة اختيار من متعدد</h3>`;
+                data.multipleChoice.forEach((q, index) => {
+                    mcHtml.appendChild(createQuestionCard(q, index, 'mc'));
+                });
+                resultsContainer.appendChild(mcHtml);
+            }
+
+            // Display Matching questions
+            if (data.matching && data.matching.length > 0) {
+                const matchHtml = document.createElement('div');
+                matchHtml.innerHTML = `<h3 class="question-type-title">أسئلة المطابقة</h3>`;
+                const card = document.createElement('div');
+                card.className = 'question-card';
+
+                const list = document.createElement('div');
+                data.matching.forEach(pair => {
+                    const pairDiv = document.createElement('div');
+                    pairDiv.className = 'matching-pair';
+                    pairDiv.innerHTML = `<div class="premise">${pair.premise}</div> <div class="response">${pair.response}</div>`;
+                    list.appendChild(pairDiv);
+                });
+
+                card.innerHTML = `<h4>طابق بين العمودين:</h4>`;
+                card.appendChild(list);
+                matchHtml.appendChild(card);
+                resultsContainer.appendChild(matchHtml);
+            }
+
+            // Add event listeners for all "show answer" buttons
+            document.querySelectorAll('.show-answer-btn').forEach(button => {
+                button.addEventListener('click', () => {
+                    const answerId = button.dataset.answerId;
+                    const answerEl = document.getElementById(answerId);
+                    answerEl.style.display = answerEl.style.display === 'none' ? 'block' : 'none';
+                });
+            });
+        }
+
+        function createQuestionCard(q, index, type) {
+            const card = document.createElement('div');
+            card.className = 'question-card';
+            const answerId = `${type}-answer-${index}`;
+
+            let content = `<h4>${index + 1}. ${q.question}</h4>`;
+
+            if (type === 'mc') {
+                content += `<ul class="options-list">`;
+                q.options.forEach(opt => {
+                    content += `<li>${opt}</li>`;
+                });
+                content += `</ul>`;
+            }
+
+            content += `<button class="show-answer-btn" data-answer-id="${answerId}">إظهار الإجابة</button>`;
+
+            let answerText = q.answer;
+            if (type === 'tf') {
+                answerText = q.answer ? 'صحيح' : 'خطأ';
+            }
+
+            content += `<div class="answer" id="${answerId}">الإجابة: ${answerText}</div>`;
+
+            card.innerHTML = content;
+            return card;
+        }
+
+        function toggleLoading(isLoading) {
+            const btnText = generateBtn.querySelector('.btn-text');
+            if (isLoading) {
+                generateBtn.classList.add('loading');
+                generateBtn.disabled = true;
+                btnText.textContent = 'جاري الإنشاء...';
+            } else {
+                generateBtn.classList.remove('loading');
+                generateBtn.disabled = false;
+                btnText.textContent = 'أنشئ الأسئلة';
+            }
+        }
+
+        // Event Listeners
+        window.addEventListener('load', checkApiKey);
+        saveApiKeyBtn.addEventListener('click', saveApiKey);
+        generateBtn.addEventListener('click', generateQuestions);
+
+    </script>
+</body>
+</html>
